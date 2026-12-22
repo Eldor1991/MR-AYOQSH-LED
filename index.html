@@ -357,6 +357,66 @@
         <!-- TAB 4: 3D / DIZAYN -->
         <section id="tab-design" class="tab-panel hidden space-y-4">
 
+          <!-- SCENE TIMING & VISIBILITY CONTROLS -->
+          <div class="bg-slate-900/95 border-2 border-emerald-400/50 rounded-2xl p-3.5 space-y-3 shadow-lg shadow-emerald-500/10">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="block text-sm font-bold text-emerald-300">Sahna vaqtlari va bo'limlar (s)</span>
+                <span class="block text-[10px] text-slate-400">Har bir bo'limni yoqing/o'chiring va vaqtini belgilang</span>
+              </div>
+              <span id="totalDurationBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">
+                Jami: 20.0 s
+              </span>
+            </div>
+
+            <!-- One-click preset for roadside drivers -->
+            <button
+              type="button"
+              id="fastPricesPresetBtn"
+              class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500/25 to-amber-500/25 hover:from-emerald-500/35 hover:to-amber-500/35 text-emerald-100 border border-emerald-400/40 transition cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>⚡ Tezkor rejim (Faqat Narxlar, 10s)</span>
+            </button>
+
+            <div class="space-y-2.5 pt-1">
+              <!-- Intro Scene -->
+              <div class="bg-slate-950/75 border border-studio-border/80 rounded-xl p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="sceneIntroEnabled" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer shrink-0" />
+                    <span class="text-xs font-semibold text-white">Kirish bo'limi</span>
+                  </label>
+                  <span id="sceneIntroDurationVal" class="text-xs font-mono font-bold text-amber-400">4.5 s</span>
+                </div>
+                <input id="sceneIntroDurationRange" type="range" min="1" max="15" step="0.5" value="4.5" class="w-full" />
+              </div>
+
+              <!-- Logo Scene -->
+              <div class="bg-slate-950/75 border border-studio-border/80 rounded-xl p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="sceneLogoEnabled" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer shrink-0" />
+                    <span class="text-xs font-semibold text-white">Logotip bo'limi</span>
+                  </label>
+                  <span id="sceneLogoDurationVal" class="text-xs font-mono font-bold text-amber-400">4.5 s</span>
+                </div>
+                <input id="sceneLogoDurationRange" type="range" min="1" max="15" step="0.5" value="4.5" class="w-full" />
+              </div>
+
+              <!-- Prices Scene -->
+              <div class="bg-slate-950/75 border border-studio-border/80 rounded-xl p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input id="scenePricesEnabled" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer shrink-0" />
+                    <span class="text-xs font-semibold text-white">Narxlar bo'limi</span>
+                  </label>
+                  <span id="scenePricesDurationVal" class="text-xs font-mono font-bold text-amber-400">11.0 s</span>
+                </div>
+                <input id="scenePricesDurationRange" type="range" min="2" max="30" step="0.5" value="11" class="w-full" />
+              </div>
+            </div>
+          </div>
+
           <!-- TOP PRIORITY: SEASONAL BACKGROUND EFFECTS -->
           <div class="bg-slate-900/90 border-2 border-amber-400/50 rounded-2xl p-3.5 space-y-3 shadow-lg shadow-amber-500/10">
             <div class="flex items-center justify-between">
@@ -615,7 +675,7 @@
             <input id="timelineScrubber" type="range" min="0" max="20" step="0.05" value="13.8" class="w-full" />
             <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
               <span id="currentTimeDisplay" class="text-amber-300 font-semibold">13.8s</span>
-              <span>20.0s</span>
+              <span id="totalTimeDisplay">20.0s</span>
             </div>
           </div>
         </div>
@@ -658,7 +718,6 @@
       const IDB_NAME = 'mr_ayoqsh_db';
       const IDB_STORE = 'assets';
       const IDB_LOGO_KEY = 'custom_logo';
-      const TOTAL_DURATION = 20.0;
 
       const DEFAULT_FUELS = [
         { id: 'f1', name: 'АИ-98', price: 16000, enabled: true },
@@ -678,6 +737,15 @@
         fuelLabelScale: 100,
         priceScale: 100,
         rowSpacing: 100,
+      };
+
+      const DEFAULT_SCENES = {
+        introEnabled: true,
+        introDuration: 4.5,
+        logoEnabled: true,
+        logoDuration: 4.5,
+        pricesEnabled: true,
+        pricesDuration: 11.0,
       };
 
       const SEASON_LABELS = {
@@ -770,6 +838,7 @@
       const DEFAULT_STATE = {
         resolution: { width: 400, height: 880 },
         sizes: { ...DEFAULT_SIZES },
+        scenes: { ...DEFAULT_SCENES },
         fuels: DEFAULT_FUELS.map((f) => ({ ...f })),
         texts: {
           introTitle: 'XUSH KELIBSIZ!',
@@ -802,6 +871,11 @@
         const n = Math.round(Number(val) || min);
         return Math.max(min, Math.min(max, n));
       }
+      function clampFloat(val, min, max) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return min;
+        return Math.max(min, Math.min(max, Math.round(n * 2) / 2));
+      }
 
       function sanitizeState(parsed) {
         const mergedSizes = { ...DEFAULT_SIZES, ...(parsed?.sizes || {}) };
@@ -813,6 +887,19 @@
         mergedSizes.priceScale = clampInt(mergedSizes.priceScale, 50, 200);
         mergedSizes.rowSpacing = clampInt(mergedSizes.rowSpacing, 70, 140);
 
+        const rawScenes = parsed?.scenes || {};
+        const mergedScenes = {
+          introEnabled: rawScenes.introEnabled !== false,
+          introDuration: clampFloat(rawScenes.introDuration ?? 4.5, 1, 15),
+          logoEnabled: rawScenes.logoEnabled !== false,
+          logoDuration: clampFloat(rawScenes.logoDuration ?? 4.5, 1, 15),
+          pricesEnabled: rawScenes.pricesEnabled !== false,
+          pricesDuration: clampFloat(rawScenes.pricesDuration ?? 11.0, 2, 30),
+        };
+        if (!mergedScenes.introEnabled && !mergedScenes.logoEnabled && !mergedScenes.pricesEnabled) {
+          mergedScenes.pricesEnabled = true;
+        }
+
         const rawFx = parsed?.fx || {};
         return {
           resolution: {
@@ -820,6 +907,7 @@
             height: clampInt(parsed?.resolution?.height ?? 880, 160, 2160),
           },
           sizes: mergedSizes,
+          scenes: mergedScenes,
           fuels: Array.isArray(parsed?.fuels) && parsed.fuels.length > 0
             ? parsed.fuels.map((f, i) => ({
                 id: f.id || `f_${i}`,
@@ -958,6 +1046,18 @@
       const seasonIntensityRange = document.getElementById('seasonIntensityRange');
       const seasonIntensityVal = document.getElementById('seasonIntensityVal');
 
+      const totalDurationBadge = document.getElementById('totalDurationBadge');
+      const fastPricesPresetBtn = document.getElementById('fastPricesPresetBtn');
+      const sceneIntroEnabled = document.getElementById('sceneIntroEnabled');
+      const sceneIntroDurationRange = document.getElementById('sceneIntroDurationRange');
+      const sceneIntroDurationVal = document.getElementById('sceneIntroDurationVal');
+      const sceneLogoEnabled = document.getElementById('sceneLogoEnabled');
+      const sceneLogoDurationRange = document.getElementById('sceneLogoDurationRange');
+      const sceneLogoDurationVal = document.getElementById('sceneLogoDurationVal');
+      const scenePricesEnabled = document.getElementById('scenePricesEnabled');
+      const scenePricesDurationRange = document.getElementById('scenePricesDurationRange');
+      const scenePricesDurationVal = document.getElementById('scenePricesDurationVal');
+
       const templateBtns = document.querySelectorAll('.template-btn');
       const themeBtns = document.querySelectorAll('.theme-btn');
       const frameStyleSelect = document.getElementById('frameStyleSelect');
@@ -986,6 +1086,7 @@
       const playIcon = document.getElementById('playIcon');
       const timelineScrubber = document.getElementById('timelineScrubber');
       const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+      const totalTimeDisplay = document.getElementById('totalTimeDisplay');
       const exportVideoBtn = document.getElementById('exportVideoBtn');
       const exportBtnLabel = document.getElementById('exportBtnLabel');
       const cancelExportBtn = document.getElementById('cancelExportBtn');
@@ -1046,6 +1147,45 @@
       function getSupersampleFactor() {
         if (!state.fx.supersample) return 1;
         return Math.max(state.resolution.width, state.resolution.height) > 1800 ? 1.5 : 2;
+      }
+
+      /**
+       * Computes dynamic sequential timeline ranges based on active scenes & durations.
+       */
+      function getTimeline() {
+        const s = state.scenes || DEFAULT_SCENES;
+        let cursor = 0;
+
+        const introStart = cursor;
+        const introDur = s.introEnabled ? Math.max(1, Number(s.introDuration) || 4.5) : 0;
+        const introEnd = introStart + introDur;
+        cursor = introEnd;
+
+        const logoStart = cursor;
+        const logoDur = s.logoEnabled ? Math.max(1, Number(s.logoDuration) || 4.5) : 0;
+        const logoEnd = logoStart + logoDur;
+        cursor = logoEnd;
+
+        const pricesStart = cursor;
+        const pricesDur = s.pricesEnabled ? Math.max(2, Number(s.pricesDuration) || 11.0) : 0;
+        const pricesEnd = pricesStart + pricesDur;
+        cursor = pricesEnd;
+
+        return {
+          introEnabled: !!s.introEnabled,
+          introStart,
+          introEnd,
+          introDur,
+          logoEnabled: !!s.logoEnabled,
+          logoStart,
+          logoEnd,
+          logoDur,
+          pricesEnabled: !!s.pricesEnabled,
+          pricesStart,
+          pricesEnd,
+          pricesDur,
+          totalDuration: Math.max(1, cursor),
+        };
       }
 
       /* =========================================================================
@@ -1866,122 +2006,151 @@
         // 3. Frame border
         drawFrame(ctx, t, W, H, uScale);
 
-        // SCENE 1: INTRO (0–4.5s)
-        const introFadeOut = 1 - easeInOutCubic(progress(t, 3.85, 4.5));
-        if (introFadeOut > 0.008 && t < 4.6) {
-          const titleOpts = { maxWidth: safeTextMaxW, baseSize: 36 * uScale * introMul, weight: 900, lineHeightRatio: 1.22 };
-          const subOpts = { maxWidth: safeTextMaxW, baseSize: 21 * uScale * introSubMul, weight: 800, lineHeightRatio: 1.32 };
-          const tL = measureMultiline3DBlock(ctx, state.texts.introTitle || '', titleOpts);
-          const sL = measureMultiline3DBlock(ctx, state.texts.introSub || '', subOpts);
-          const showL = !!state.showLogoInIntro;
-          const lScale = uScale * logoImgMul * 0.9;
-          const lH = showL ? Math.min(getLogoRenderedHeight(lScale), H * 0.36) : 0;
-          const lGap = showL && (tL.lines.length || sL.lines.length) ? Math.max(18, 28 * uScale) : 0;
-          const dGap = tL.lines.length && sL.lines.length ? Math.max(16, 24 * uScale) : 0;
-          const totalH = lH + lGap + tL.totalHeight + dGap * 2 + sL.totalHeight;
-          let cy = Math.max(framePad + 24 * uScale, H * 0.5 - totalH / 2);
+        const tl = getTimeline();
 
-          if (showL) {
-            const lp = progress(t, 0.1, 0.9);
-            if (lp > 0) drawLogo(ctx, W / 2, cy + lH / 2, lScale * (0.78 + 0.22 * easeOutBack(lp)), easeOutCubic(lp) * introFadeOut, Math.sin(progress(t, 0.15, 1.4) * Math.PI) * introFadeOut, safeLogoMaxW);
-            cy += lH + lGap;
-          }
-          const tp = progress(t, 0.35, 1.2);
-          if (tL.lines.length && tp > 0) {
-            const shine = progress(t, 1.4, 2.8);
-            draw3DMultilineText(ctx, state.texts.introTitle || '', W / 2, cy + tL.totalHeight / 2, { ...titleOpts, _layout: tL, role: 'primary', alpha: easeOutCubic(tp) * introFadeOut, scale: 0.84 + 0.16 * easeOutBack(tp), shineCycle: shine > 0 && shine < 1 ? shine : -1 });
-          }
-          cy += tL.totalHeight;
-          const dp = easeOutCubic(progress(t, 0.85, 1.55));
-          if (tL.lines.length && sL.lines.length && dp > 0) {
-            const span = Math.min(safeTextMaxW * 0.42, 145 * uScale) * dp;
-            ctx.save(); ctx.globalAlpha = dp * introFadeOut;
-            const lg = ctx.createLinearGradient(W / 2 - span, cy + dGap, W / 2 + span, cy + dGap);
-            lg.addColorStop(0, 'rgba(245, 184, 46, 0)'); lg.addColorStop(0.5, th.dividerColor); lg.addColorStop(1, 'rgba(245, 184, 46, 0)');
-            ctx.strokeStyle = lg; ctx.lineWidth = Math.max(1.4, 2.2 * uScale); ctx.shadowColor = th.dividerGlow; ctx.shadowBlur = 10 * uScale;
-            ctx.beginPath(); ctx.moveTo(W / 2 - span, cy + dGap); ctx.lineTo(W / 2 + span, cy + dGap); ctx.stroke(); ctx.restore();
-          }
-          const sp = easeOutCubic(progress(t, 1.15, 1.95));
-          if (sL.lines.length && sp > 0) {
-            draw3DMultilineText(ctx, state.texts.introSub || '', W / 2, cy + dGap * 2 + sL.totalHeight / 2 + (1 - sp) * 18 * uScale, { ...subOpts, _layout: sL, role: 'secondary', depth: state.fx.depth * 0.55 * uScale, alpha: sp * introFadeOut });
-          }
-        }
+        // SCENE 1: INTRO (dynamic range)
+        if (tl.introEnabled) {
+          const lt = t - tl.introStart;
+          const dur = tl.introDur;
+          const fadeOutDur = Math.min(0.65, dur * 0.2);
+          const introFadeOut = 1 - easeInOutCubic(progress(lt, dur - fadeOutDur, dur));
+          if (introFadeOut > 0.008 && lt >= -0.05 && lt < dur + 0.1) {
+            const titleOpts = { maxWidth: safeTextMaxW, baseSize: 36 * uScale * introMul, weight: 900, lineHeightRatio: 1.22 };
+            const subOpts = { maxWidth: safeTextMaxW, baseSize: 21 * uScale * introSubMul, weight: 800, lineHeightRatio: 1.32 };
+            const tL = measureMultiline3DBlock(ctx, state.texts.introTitle || '', titleOpts);
+            const sL = measureMultiline3DBlock(ctx, state.texts.introSub || '', subOpts);
+            const showL = !!state.showLogoInIntro;
+            const lScale = uScale * logoImgMul * 0.9;
+            const lH = showL ? Math.min(getLogoRenderedHeight(lScale), H * 0.36) : 0;
+            const lGap = showL && (tL.lines.length || sL.lines.length) ? Math.max(18, 28 * uScale) : 0;
+            const dGap = tL.lines.length && sL.lines.length ? Math.max(16, 24 * uScale) : 0;
+            const totalH = lH + lGap + tL.totalHeight + dGap * 2 + sL.totalHeight;
+            let cy = Math.max(framePad + 24 * uScale, H * 0.5 - totalH / 2);
 
-        // SCENE 2: BRAND / LOGO (4.5–9s)
-        if (t >= 4.35) {
-          const logoInP = easeOutCubic(progress(t, 4.5, 5.45));
-          const glideP = easeInOutCubic(progress(t, 8.1, 9.05));
-          const bTitleOpts = { maxWidth: safeTextMaxW, baseSize: 34 * uScale * brandTextMul, weight: 900, lineHeightRatio: 1.2 };
-          const bSubOpts = { maxWidth: safeTextMaxW, baseSize: 18 * uScale * brandTextMul, weight: 700, lineHeightRatio: 1.32 };
-          const bTL = measureMultiline3DBlock(ctx, state.texts.brandName || '', bTitleOpts);
-          const bSL = measureMultiline3DBlock(ctx, (state.texts.brandSub || '').trim(), bSubOpts);
-          const bLogoScale = uScale * logoImgMul;
-          const lVisH = Math.min(getLogoRenderedHeight(bLogoScale), H * 0.42);
-          const g1 = bTL.lines.length ? Math.max(18, 24 * uScale) : 0;
-          const g2 = bSL.lines.length ? Math.max(12, 16 * uScale) : 0;
-          const totalBH = lVisH + g1 + bTL.totalHeight + g2 + bSL.totalHeight;
-          const startLY = Math.max(framePad + 24 * uScale, H * 0.5 - totalBH / 2) + lVisH / 2;
-          const logoY = startLY + (H * 0.088 - startLY) * glideP;
-          const targetScale = uScale * Math.min(logoImgMul, 1.35) * 0.56;
-          const curScale = bLogoScale * (0.76 + 0.24 * easeOutBack(logoInP)) + (targetScale - bLogoScale * (0.76 + 0.24 * easeOutBack(logoInP))) * glideP;
-          drawLogo(ctx, W / 2, logoY, curScale, logoInP, Math.sin(progress(t, 4.55, 6.0) * Math.PI), safeLogoMaxW);
-
-          const bFade = 1 - easeInOutCubic(progress(t, 7.85, 8.55));
-          if (bFade > 0.008 && t < 8.65) {
-            const bIn = progress(t, 4.9, 5.7);
-            const bTY = startLY + lVisH / 2 + g1 + bTL.totalHeight / 2;
-            if (bTL.lines.length && bIn > 0) {
-              const bs = progress(t, 5.7, 7.1);
-              draw3DMultilineText(ctx, state.texts.brandName || '', W / 2, bTY, { ...bTitleOpts, _layout: bTL, role: 'primary', alpha: easeOutCubic(bIn) * bFade, scale: 0.86 + 0.14 * easeOutBack(bIn), shineCycle: bs > 0 && bs < 1 ? bs : -1 });
+            if (showL) {
+              const lp = progress(lt, 0.05, Math.min(0.85, dur * 0.3));
+              if (lp > 0) drawLogo(ctx, W / 2, cy + lH / 2, lScale * (0.78 + 0.22 * easeOutBack(lp)), easeOutCubic(lp) * introFadeOut, Math.sin(progress(lt, 0.1, Math.min(1.4, dur * 0.45)) * Math.PI) * introFadeOut, safeLogoMaxW);
+              cy += lH + lGap;
             }
-            const bSubIn = easeOutCubic(progress(t, 5.3, 6.1));
-            if (bSL.lines.length && bSubIn > 0) {
-              draw3DMultilineText(ctx, (state.texts.brandSub || '').trim(), W / 2, bTY + bTL.totalHeight / 2 + g2 + bSL.totalHeight / 2 + (1 - bSubIn) * 14 * uScale, { ...bSubOpts, _layout: bSL, role: 'secondary', depth: state.fx.depth * 0.5 * uScale, alpha: bSubIn * bFade });
+            const tp = progress(lt, Math.min(0.25, dur * 0.1), Math.min(1.1, dur * 0.35));
+            if (tL.lines.length && tp > 0) {
+              const shine = progress(lt, Math.min(1.1, dur * 0.35), Math.min(2.6, dur * 0.72));
+              draw3DMultilineText(ctx, state.texts.introTitle || '', W / 2, cy + tL.totalHeight / 2, { ...titleOpts, _layout: tL, role: 'primary', alpha: easeOutCubic(tp) * introFadeOut, scale: 0.84 + 0.16 * easeOutBack(tp), shineCycle: shine > 0 && shine < 1 ? shine : -1 });
+            }
+            cy += tL.totalHeight;
+            const dp = easeOutCubic(progress(lt, Math.min(0.65, dur * 0.22), Math.min(1.35, dur * 0.42)));
+            if (tL.lines.length && sL.lines.length && dp > 0) {
+              const span = Math.min(safeTextMaxW * 0.42, 145 * uScale) * dp;
+              ctx.save(); ctx.globalAlpha = dp * introFadeOut;
+              const lg = ctx.createLinearGradient(W / 2 - span, cy + dGap, W / 2 + span, cy + dGap);
+              lg.addColorStop(0, 'rgba(245, 184, 46, 0)'); lg.addColorStop(0.5, th.dividerColor); lg.addColorStop(1, 'rgba(245, 184, 46, 0)');
+              ctx.strokeStyle = lg; ctx.lineWidth = Math.max(1.4, 2.2 * uScale); ctx.shadowColor = th.dividerGlow; ctx.shadowBlur = 10 * uScale;
+              ctx.beginPath(); ctx.moveTo(W / 2 - span, cy + dGap); ctx.lineTo(W / 2 + span, cy + dGap); ctx.stroke(); ctx.restore();
+            }
+            const sp = easeOutCubic(progress(lt, Math.min(0.85, dur * 0.28), Math.min(1.65, dur * 0.5)));
+            if (sL.lines.length && sp > 0) {
+              draw3DMultilineText(ctx, state.texts.introSub || '', W / 2, cy + dGap * 2 + sL.totalHeight / 2 + (1 - sp) * 18 * uScale, { ...subOpts, _layout: sL, role: 'secondary', depth: state.fx.depth * 0.55 * uScale, alpha: sp * introFadeOut });
             }
           }
         }
 
-        // SCENE 3: PRICE BOARD (9–20s)
-        if (t >= 8.75) {
-          const hp = progress(t, 8.95, 9.6);
+        // SCENE 2: BRAND / LOGO (dynamic range) & HEADER LOGO FOR PRICES
+        const headerLogoY = H * 0.088;
+        const targetHeaderScale = uScale * Math.min(logoImgMul, 1.35) * 0.56;
+
+        if (tl.logoEnabled) {
+          const lt = t - tl.logoStart;
+          const dur = tl.logoDur;
+          const glideDur = tl.pricesEnabled ? Math.min(0.9, dur * 0.25) : 0;
+          const logoInP = easeOutCubic(progress(lt, 0, Math.min(0.85, dur * 0.3)));
+          const glideP = tl.pricesEnabled ? easeInOutCubic(progress(lt, dur - glideDur, dur)) : 0;
+
+          if (lt >= -0.1 && (lt <= dur || tl.pricesEnabled)) {
+            const bTitleOpts = { maxWidth: safeTextMaxW, baseSize: 34 * uScale * brandTextMul, weight: 900, lineHeightRatio: 1.2 };
+            const bSubOpts = { maxWidth: safeTextMaxW, baseSize: 18 * uScale * brandTextMul, weight: 700, lineHeightRatio: 1.32 };
+            const bTL = measureMultiline3DBlock(ctx, state.texts.brandName || '', bTitleOpts);
+            const bSL = measureMultiline3DBlock(ctx, (state.texts.brandSub || '').trim(), bSubOpts);
+            const bLogoScale = uScale * logoImgMul;
+            const lVisH = Math.min(getLogoRenderedHeight(bLogoScale), H * 0.42);
+            const g1 = bTL.lines.length ? Math.max(18, 24 * uScale) : 0;
+            const g2 = bSL.lines.length ? Math.max(12, 16 * uScale) : 0;
+            const totalBH = lVisH + g1 + bTL.totalHeight + g2 + bSL.totalHeight;
+            const startLY = Math.max(framePad + 24 * uScale, H * 0.5 - totalBH / 2) + lVisH / 2;
+            const logoY = startLY + (headerLogoY - startLY) * glideP;
+            const curScale = bLogoScale * (0.76 + 0.24 * easeOutBack(logoInP)) + (targetHeaderScale - bLogoScale * (0.76 + 0.24 * easeOutBack(logoInP))) * glideP;
+            drawLogo(ctx, W / 2, logoY, curScale, logoInP, Math.sin(progress(lt, 0.05, Math.min(1.4, dur * 0.45)) * Math.PI), safeLogoMaxW);
+
+            const bFadeOutDur = Math.min(0.65, dur * 0.22);
+            const bFade = tl.pricesEnabled ? (1 - easeInOutCubic(progress(lt, dur - glideDur - bFadeOutDur * 0.5, dur - glideDur * 0.4))) : 1;
+            if (bFade > 0.008 && lt < dur) {
+              const bIn = progress(lt, Math.min(0.3, dur * 0.12), Math.min(1.05, dur * 0.35));
+              const bTY = startLY + lVisH / 2 + g1 + bTL.totalHeight / 2;
+              if (bTL.lines.length && bIn > 0) {
+                const bs = progress(lt, Math.min(1.0, dur * 0.32), Math.min(2.4, dur * 0.72));
+                draw3DMultilineText(ctx, state.texts.brandName || '', W / 2, bTY, { ...bTitleOpts, _layout: bTL, role: 'primary', alpha: easeOutCubic(bIn) * bFade, scale: 0.86 + 0.14 * easeOutBack(bIn), shineCycle: bs > 0 && bs < 1 ? bs : -1 });
+              }
+              const bSubIn = easeOutCubic(progress(lt, Math.min(0.6, dur * 0.22), Math.min(1.4, dur * 0.45)));
+              if (bSL.lines.length && bSubIn > 0) {
+                draw3DMultilineText(ctx, (state.texts.brandSub || '').trim(), W / 2, bTY + bTL.totalHeight / 2 + g2 + bSL.totalHeight / 2 + (1 - bSubIn) * 14 * uScale, { ...bSubOpts, _layout: bSL, role: 'secondary', depth: state.fx.depth * 0.5 * uScale, alpha: bSubIn * bFade });
+              }
+            }
+          }
+        } else if (tl.pricesEnabled && t >= tl.pricesStart - 0.1) {
+          // Logo scene disabled: smoothly fade header logo in right above Prices
+          const pt = t - tl.pricesStart;
+          const logoInP = easeOutCubic(progress(pt, 0, Math.min(0.55, tl.pricesDur * 0.15)));
+          drawLogo(ctx, W / 2, headerLogoY, targetHeaderScale, logoInP, 0, safeLogoMaxW);
+        }
+
+        // SCENE 3: PRICE BOARD (dynamic range)
+        if (tl.pricesEnabled && t >= tl.pricesStart - 0.1) {
+          const pt = Math.max(0, t - tl.pricesStart);
+          const dur = tl.pricesDur;
+
+          const hp = progress(pt, 0, Math.min(0.65, dur * 0.18));
           if (hp > 0) {
-            const he = easeOutCubic(hp), hc = ((t - 9.5) % 3.8) / 0.95;
+            const he = easeOutCubic(hp), hc = ((pt - 0.4) % 3.8) / 0.95;
             draw3DText(ctx, state.texts.priceHeader || '', W / 2, H * 0.175, { maxWidth: safeTextMaxW, baseSize: 26 * uScale, weight: 900, role: 'primary', alpha: he, scale: 0.9 + 0.1 * he, shineCycle: hc >= 0 && hc <= 1 ? hc : -1 });
           }
 
           const activeFuels = state.fuels.filter((f) => f.enabled);
           const count = activeFuels.length;
-          if (count > 0 && t >= 9.15) {
+          if (count > 0 && pt >= 0.05) {
             const topArea = H * 0.23, availH = H * 0.915 - topArea;
             const rowStep = (count === 1 ? Math.min(availH * 0.35, 110 * uScale) : availH / count) * spacingMul;
             const startY = topArea + (availH - rowStep * count) / 2 + rowStep * 0.5;
             const cardH = Math.min(rowStep * 0.82, 74 * uScale);
             const cardRadius = Math.max(8, 12 * uScale);
             const innerPadX = Math.max(10, 16 * uScale);
-            const stagger = count <= 7 ? 0.38 : Math.max(0.22, 2.5 / count);
+
+            const maxIntroSpan = Math.min(dur * 0.38, 2.8);
+            const stagger = count > 1 ? maxIntroSpan / count : 0;
+            const rowAppearDur = Math.min(0.48, dur * 0.2);
+            const rollDur = Math.min(0.95, dur * 0.3);
+            const shineStart = maxIntroSpan + 0.4;
 
             activeFuels.forEach((fuel, idx) => {
-              const rowStart = 9.2 + idx * stagger;
-              const appearP = easeOutCubic(progress(t, rowStart, rowStart + 0.48));
+              const rowStart = 0.1 + idx * stagger;
+              const appearP = easeOutCubic(progress(pt, rowStart, rowStart + rowAppearDur));
               if (appearP <= 0) return;
               const cy = startY + idx * rowStep + (1 - appearP) * 16 * uScale;
               drawFuelCard(ctx, leftX, rightX, cy, contentW, cardH, cardRadius, appearP, uScale);
 
-              const rollP = easeOutCubic(progress(t, rowStart, rowStart + 0.95));
+              const rollP = easeOutCubic(progress(pt, rowStart, rowStart + rollDur));
               const target = Math.max(0, Number(fuel.price) || 0);
               const shown = rollP < 1 && target > 0 ? (target >= 1000 ? Math.round((target * rollP) / 100) * 100 : Math.round(target * rollP)) : target;
 
               let pShine = -1, lShine = -1;
-              if (t >= 12.6) {
-                const lt = (t - 12.6 - idx * 0.16) % 3.8; if (lt >= 0 && lt <= 0.85) pShine = lt / 0.85;
-                const lbt = (t - 12.45 - idx * 0.16) % 3.8; if (lbt >= 0 && lbt <= 0.75) lShine = lbt / 0.75;
+              if (pt >= shineStart) {
+                const lt = (pt - shineStart - idx * 0.16) % 3.8; if (lt >= 0 && lt <= 0.85) pShine = lt / 0.85;
+                const lbt = (pt - (shineStart - 0.15) - idx * 0.16) % 3.8; if (lbt >= 0 && lbt <= 0.75) lShine = lbt / 0.75;
               }
               draw3DText(ctx, fuel.name || '', leftX + innerPadX, cy, { maxWidth: contentW * 0.48, baseSize: (count > 7 ? 22 : 26) * uScale * labelMul, weight: 800, align: 'left', role: 'secondary', depth: Math.min(5, state.fx.depth * 0.75) * uScale, alpha: appearP, shineCycle: lShine });
               draw3DText(ctx, formatPrice(shown), rightX - innerPadX, cy, { maxWidth: contentW * 0.44, baseSize: (count > 7 ? 26 : 32) * uScale * priceMul, weight: 900, align: 'right', role: 'primary', depth: state.fx.depth * uScale, alpha: appearP, shineCycle: pShine });
             });
           }
 
-          const fp = easeOutCubic(progress(t, 11.8, 12.6));
+          const fp = easeOutCubic(progress(pt, Math.min(1.5, dur * 0.35), Math.min(2.3, dur * 0.55)));
           if (fp > 0) draw3DText(ctx, state.texts.footerUnit || '', W / 2, H * 0.955, { maxWidth: contentW * 0.92, baseSize: 16 * uScale, weight: 700, role: 'secondary', depth: Math.min(2, state.fx.depth) * uScale, alpha: fp * 0.92 });
         }
 
@@ -2083,6 +2252,46 @@
         seasonIntensityRange.value = state.fx.seasonIntensity;
         seasonIntensityVal.textContent = `${state.fx.seasonIntensity}%`;
 
+        // Scene timing & visibility controls
+        const sc = state.scenes;
+        const tl = getTimeline();
+        sceneIntroEnabled.checked = sc.introEnabled;
+        sceneIntroDurationRange.value = sc.introDuration;
+        sceneIntroDurationRange.disabled = !sc.introEnabled;
+        sceneIntroDurationRange.classList.toggle('opacity-40', !sc.introEnabled);
+        sceneIntroDurationVal.textContent = `${Number(sc.introDuration).toFixed(1)} s`;
+
+        sceneLogoEnabled.checked = sc.logoEnabled;
+        sceneLogoDurationRange.value = sc.logoDuration;
+        sceneLogoDurationRange.disabled = !sc.logoEnabled;
+        sceneLogoDurationRange.classList.toggle('opacity-40', !sc.logoEnabled);
+        sceneLogoDurationVal.textContent = `${Number(sc.logoDuration).toFixed(1)} s`;
+
+        scenePricesEnabled.checked = sc.pricesEnabled;
+        scenePricesDurationRange.value = sc.pricesDuration;
+        scenePricesDurationRange.disabled = !sc.pricesEnabled;
+        scenePricesDurationRange.classList.toggle('opacity-40', !sc.pricesEnabled);
+        scenePricesDurationVal.textContent = `${Number(sc.pricesDuration).toFixed(1)} s`;
+
+        totalDurationBadge.textContent = `Jami: ${tl.totalDuration.toFixed(1)} s`;
+        timelineScrubber.max = tl.totalDuration.toFixed(1);
+        totalTimeDisplay.textContent = `${tl.totalDuration.toFixed(1)}s`;
+
+        [
+          [jumpIntroBtn, tl.introEnabled],
+          [jumpLogoBtn, tl.logoEnabled],
+          [jumpPricesBtn, tl.pricesEnabled],
+        ].forEach(([btn, enabled]) => {
+          btn.disabled = !enabled;
+          btn.classList.toggle('opacity-35', !enabled);
+          btn.classList.toggle('cursor-not-allowed', !enabled);
+          btn.classList.toggle('hidden', !enabled);
+        });
+
+        if (currentTime > tl.totalDuration) {
+          currentTime = Math.max(0, tl.totalDuration - 0.1);
+        }
+
         templateBtns.forEach((b) => {
           const act = b.dataset.template === state.fx.template;
           b.classList.toggle('border-amber-400', act); b.classList.toggle('bg-amber-500/15', act);
@@ -2179,6 +2388,61 @@
         renderFrame(currentTime);
       });
 
+      // Scene Timing & Visibility Handlers
+      function handleSceneToggle(key, checkboxEl) {
+        const sc = state.scenes;
+        const activeCount = (sc.introEnabled ? 1 : 0) + (sc.logoEnabled ? 1 : 0) + (sc.pricesEnabled ? 1 : 0);
+        if (!checkboxEl.checked && activeCount <= 1) {
+          checkboxEl.checked = true;
+          showToast("Kamida 1 ta bo'lim yoqilgan bo'lishi kerak!");
+          return;
+        }
+        sc[key] = checkboxEl.checked;
+        saveState();
+        syncAllControlsFromState();
+        const tl = getTimeline();
+        if (currentTime >= tl.totalDuration) currentTime = 0;
+        updateScrubberUI();
+        renderFrame(currentTime);
+      }
+
+      sceneIntroEnabled.addEventListener('change', () => handleSceneToggle('introEnabled', sceneIntroEnabled));
+      sceneLogoEnabled.addEventListener('change', () => handleSceneToggle('logoEnabled', sceneLogoEnabled));
+      scenePricesEnabled.addEventListener('change', () => handleSceneToggle('pricesEnabled', scenePricesEnabled));
+
+      [
+        [sceneIntroDurationRange, sceneIntroDurationVal, 'introDuration'],
+        [sceneLogoDurationRange, sceneLogoDurationVal, 'logoDuration'],
+        [scenePricesDurationRange, scenePricesDurationVal, 'pricesDuration'],
+      ].forEach(([rangeEl, valEl, key]) => {
+        rangeEl.addEventListener('input', () => {
+          const val = Number(rangeEl.value);
+          state.scenes[key] = val;
+          valEl.textContent = `${val.toFixed(1)} s`;
+          saveState();
+          const tl = getTimeline();
+          totalDurationBadge.textContent = `Jami: ${tl.totalDuration.toFixed(1)} s`;
+          timelineScrubber.max = tl.totalDuration.toFixed(1);
+          totalTimeDisplay.textContent = `${tl.totalDuration.toFixed(1)}s`;
+          if (currentTime > tl.totalDuration) currentTime = Math.max(0, tl.totalDuration - 0.1);
+          updateScrubberUI();
+          renderFrame(currentTime);
+        });
+      });
+
+      fastPricesPresetBtn.addEventListener('click', () => {
+        state.scenes.introEnabled = false;
+        state.scenes.logoEnabled = false;
+        state.scenes.pricesEnabled = true;
+        state.scenes.pricesDuration = 10.0;
+        currentTime = 2.0;
+        saveState();
+        syncAllControlsFromState();
+        updateScrubberUI();
+        renderFrame(currentTime);
+        showToast('Tezkor rejim: Faqat Narxlar (10.0 s)');
+      });
+
       templateBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           const tpl = DESIGN_TEMPLATES[btn.dataset.template]; if (!tpl) return;
@@ -2229,9 +2493,19 @@
       let isPlaying = true, lastRafTs = null, isRecording = false, abortRecording = false;
 
       function updateScrubberUI() {
-        timelineScrubber.value = currentTime.toFixed(2);
+        const tl = getTimeline();
+        timelineScrubber.max = tl.totalDuration.toFixed(1);
+        timelineScrubber.value = Math.min(currentTime, tl.totalDuration).toFixed(2);
         currentTimeDisplay.textContent = `${currentTime.toFixed(1)}s`;
-        phaseLabelDisplay.textContent = currentTime < 4.5 ? 'Kirish (0–4.5s)' : currentTime < 9.0 ? 'Logotip (4.5–9s)' : 'Narxlar (9–20s)';
+        totalTimeDisplay.textContent = `${tl.totalDuration.toFixed(1)}s`;
+
+        if (tl.introEnabled && currentTime < tl.introEnd) {
+          phaseLabelDisplay.textContent = `Kirish (${tl.introStart.toFixed(1)}–${tl.introEnd.toFixed(1)}s)`;
+        } else if (tl.logoEnabled && currentTime < tl.logoEnd) {
+          phaseLabelDisplay.textContent = `Logotip (${tl.logoStart.toFixed(1)}–${tl.logoEnd.toFixed(1)}s)`;
+        } else if (tl.pricesEnabled) {
+          phaseLabelDisplay.textContent = `Narxlar (${tl.pricesStart.toFixed(1)}–${tl.pricesEnd.toFixed(1)}s)`;
+        }
       }
       function setPlaying(flag) {
         isPlaying = flag;
@@ -2239,20 +2513,37 @@
         playIcon.classList.toggle('hidden', isPlaying);
         if (isPlaying) lastRafTs = performance.now();
       }
-      function jumpTo(sec) { if (!isRecording) { currentTime = Math.max(0, Math.min(TOTAL_DURATION, sec)); updateScrubberUI(); renderFrame(currentTime); } }
+      function jumpTo(sec) {
+        if (!isRecording) {
+          const tl = getTimeline();
+          currentTime = Math.max(0, Math.min(tl.totalDuration, sec));
+          updateScrubberUI();
+          renderFrame(currentTime);
+        }
+      }
 
       playPauseBtn.addEventListener('click', () => { if (!isRecording) setPlaying(!isPlaying); });
       timelineScrubber.addEventListener('input', () => { if (!isRecording) { setPlaying(false); currentTime = Number(timelineScrubber.value); updateScrubberUI(); renderFrame(currentTime); } });
-      jumpIntroBtn.addEventListener('click', () => jumpTo(2.2));
-      jumpLogoBtn.addEventListener('click', () => jumpTo(6.2));
-      jumpPricesBtn.addEventListener('click', () => jumpTo(13.8));
+      jumpIntroBtn.addEventListener('click', () => {
+        const tl = getTimeline();
+        if (tl.introEnabled) jumpTo(tl.introStart + tl.introDur * 0.5);
+      });
+      jumpLogoBtn.addEventListener('click', () => {
+        const tl = getTimeline();
+        if (tl.logoEnabled) jumpTo(tl.logoStart + tl.logoDur * 0.5);
+      });
+      jumpPricesBtn.addEventListener('click', () => {
+        const tl = getTimeline();
+        if (tl.pricesEnabled) jumpTo(tl.pricesStart + tl.pricesDur * 0.55);
+      });
 
       function animationLoop(now) {
         if (!isRecording && isPlaying) {
           if (lastRafTs === null) lastRafTs = now;
           const dt = Math.min(0.1, (now - lastRafTs) / 1000);
           lastRafTs = now;
-          currentTime = (currentTime + dt) % TOTAL_DURATION;
+          const tl = getTimeline();
+          currentTime = (currentTime + dt) % tl.totalDuration;
           updateScrubberUI();
           renderFrame(currentTime);
         } else { lastRafTs = now; }
@@ -2297,20 +2588,21 @@
           currentTime = 0; renderFrame(0); updateScrubberUI();
           recorder.start(250);
           const startPerf = performance.now();
+          const exportDur = getTimeline().totalDuration;
 
           await new Promise((resolve) => {
             function step(now) {
               if (abortRecording) return resolve();
               const el = (now - startPerf) / 1000;
-              if (el >= TOTAL_DURATION) {
-                currentTime = TOTAL_DURATION; renderFrame(TOTAL_DURATION); updateScrubberUI();
+              if (el >= exportDur) {
+                currentTime = exportDur; renderFrame(exportDur); updateScrubberUI();
                 exportProgressBar.style.width = '100%'; exportPercentText.textContent = '100%';
                 return resolve();
               }
               currentTime = el; renderFrame(el); updateScrubberUI();
-              const pct = Math.min(99, Math.round((el / TOTAL_DURATION) * 100));
+              const pct = Math.min(99, Math.round((el / exportDur) * 100));
               exportProgressBar.style.width = `${pct}%`; exportPercentText.textContent = `${pct}%`;
-              exportStatusText.textContent = `Video yozib olinmoqda (${el.toFixed(1)}s / ${TOTAL_DURATION}s)...`;
+              exportStatusText.textContent = `Video yozib olinmoqda (${el.toFixed(1)}s / ${exportDur.toFixed(1)}s)...`;
               requestAnimationFrame(step);
             }
             requestAnimationFrame(step);
